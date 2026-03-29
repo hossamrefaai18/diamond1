@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>منظومة د. حسام رفاعي - النسخة المطورة V22.5</title>
+    <style>
+        :root { 
+            --primary: #005f73; --secondary: #0a9396; --accent: #ee9b00;
+            --bg: #f8f9fa; --white: #ffffff; --danger: #ae2012; --dark: #001219;
+            --clr-massa: #005f73; --clr-clinic2: #2d6a4f; --clr-azhar: #ca6702;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; display: flex; color: var(--dark); height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--dark); color: white; height: 100vh; position: fixed; z-index: 1000; box-shadow: 4px 0 10px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .sidebar-header { padding: 30px 20px; text-align: center; color: var(--secondary); font-size: 20px; font-weight: 800; border-bottom: 1px solid #1a3944; }
+        .nav-links { flex: 1; overflow-y: auto; }
+        .nav-link { padding: 15px 25px; cursor: pointer; border-right: 5px solid transparent; transition: 0.4s; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+        .nav-link:hover, .active-nav { background: #1a3944; border-right-color: var(--accent); color: var(--accent); }
+        .backup-section { padding: 15px; border-top: 1px solid #1a3944; background: rgba(0,0,0,0.2); display: flex; gap: 5px; justify-content: center; }
+        .btn-backup { font-size: 11px; padding: 5px 10px; background: #333; color: #ccc; border: 1px solid #444; border-radius: 5px; cursor: pointer; }
+        .main { margin-right: 260px; padding: 30px; width: calc(100% - 260px); overflow-y: auto; height: 100vh; box-sizing: border-box; }
+        .page { display: none; animation: slideUp 0.5s ease-out; }
+        .active-page { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--white); padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.05); border-bottom: 5px solid var(--primary); }
+        .stat-card h3 { margin: 0; font-size: 11px; color: #666; text-transform: uppercase; }
+        .stat-card p { font-size: 20px; font-weight: 800; margin: 10px 0; color: var(--primary); }
+        .card { background: var(--white); padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 25px; border: 1px solid #edf2f4; }
+        .input-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        input, select, textarea { padding: 12px; border: 1px solid #e0e0e0; border-radius: 10px; font-size: 13px; transition: 0.3s; background: var(--white); color: var(--dark); }
+        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-weight: 700; transition: 0.3s; font-size: 13px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 13px; }
+        th { padding: 15px; text-align: right; color: #666; border-bottom: 2px solid #eee; }
+        td { padding: 12px 15px; background: #fff; border-bottom: 1px solid #f1f1f1; }
+        .del-btn { color: var(--danger); cursor: pointer; font-weight: bold; border: none; background: none; font-size: 14px; }
+        .edit-btn { color: var(--secondary); cursor: pointer; font-weight: bold; border: 1px solid var(--secondary); padding: 2px 6px; border-radius: 5px; font-size: 11px; }
+        .config-box { background: var(--accent); color: var(--dark); padding: 5px 15px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; font-weight: bold; font-size: 11px; margin-bottom: 20px; }
+        .config-box input { width: 40px; border: none; border-radius: 5px; text-align: center; font-weight: bold; }
+        .week-box { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: white; border-radius: 12px; margin-bottom: 10px; border: 1px solid #eee; }
+        .week-box.settled { border-right: 8px solid var(--secondary); background: #f0fdfa; }
+        
+        /* تنسيقات المواعيد الجديدة */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .cal-day-head { background: var(--primary); color: white; text-align: center; padding: 12px; border-radius: 8px; font-size: 12px; }
+        .cal-cell { background: white; min-height: 110px; padding: 8px; border-radius: 10px; border: 1px solid #eee; position: relative; cursor: pointer; transition: 0.2s; }
+        .cal-cell:hover { border-color: var(--primary); background: #fcfcfc; }
+        .cal-event { padding: 4px 8px; border-radius: 6px; font-size: 10px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center; color: white; font-weight: bold; }
+        .bg-massa { background-color: var(--clr-massa) !important; }
+        .bg-clinic2 { background-color: var(--clr-clinic2) !important; }
+        .bg-azhar { background-color: var(--clr-azhar) !important; }
+        .del-btn-mini { color: white; background: rgba(255,255,255,0.2); border: none; border-radius: 3px; cursor: pointer; padding: 0 4px; font-size: 10px; margin-right: 5px; }
+
+        /* مودال الساعات */
+        .modal { display:none; position:fixed; z-index:2000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+        .modal-content { background:white; margin: 2% auto; padding:25px; width:450px; border-radius:20px; position: relative; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+        .time-slot { display: flex; align-items: center; padding: 8px; border: 1px dashed #ddd; border-radius: 8px; min-height: 45px; margin-bottom: 6px; transition: 0.2s; }
+        .time-slot.drag-over { background: #e0f2f1; border-style: solid; border-color: var(--secondary); }
+        .slot-time { width: 75px; font-weight: bold; font-size: 11px; color: #777; }
+        .draggable-app { cursor: move; flex: 1; padding: 8px 12px; border-radius: 6px; color: white; font-size: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .no-time-area { background: #fff5f5; padding: 10px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #fed7d7; }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">د. حسام رفاعي</div>
+    <div class="nav-links">
+        <div class="nav-link active-nav" onclick="showPage('home', this)">📊 الإيرادات والزيارات</div>
+        <div class="nav-link" onclick="showPage('weekly', this)">⚖️ تسوية الأسابيع</div>
+        <div class="nav-link" onclick="showPage('finance', this)">📈 المالية والأرشيف</div>
+        <div class="nav-link" onclick="showPage('patients', this)">👤 سجل المرضى</div>
+        <div class="nav-link" onclick="showPage('calendar', this)">📅 المواعيد</div>
+    </div>
+    <div class="backup-section">
+        <button class="btn-backup" onclick="exportData()">📥 تصدير</button>
+        <button class="btn-backup" onclick="importData()">📤 استيراد</button>
+        <input type="file" id="importFile" style="display:none" onchange="handleImport(this)">
+    </div>
+</div>
+
+<div class="main">
+    <div class="config-box">⚙️ نسبة الدكتور المستهدفة: <input type="number" id="cfgComm" value="55" onchange="saveConfig()"> %</div>
+
+    <div id="home" class="page active-page">
+        <div class="stats-grid">
+            <div class="stat-card"><h3>إيرادات الدورة الحالية</h3><p id="h-inc">0</p></div>
+            <div class="stat-card" style="border-top-color: var(--accent)"><h3>ديون المرضى</h3><p id="h-debt">0</p></div>
+            <div class="stat-card" style="border-top-color: var(--secondary)"><h3>مستحقاتك (حالية)</h3><p id="h-share">0</p></div>
+            <div class="stat-card" style="border-top-color: #333"><h3>مرضى الدورة</h3><p id="h-count">0</p></div>
+        </div>
+        <div class="card">
+            <h2>📝 تسجيل زيارة</h2>
+            <div class="input-row">
+                <input type="text" list="p-list-all" id="mName" placeholder="اسم المريض">
+                <datalist id="p-list-all"></datalist>
+                <input type="text" id="mProc" placeholder="الإجراء">
+                <input type="number" id="mTotal" placeholder="الإجمالي">
+                <input type="number" id="mPaid" placeholder="المدفوع اليوم">
+                <input type="date" id="mDate">
+                <button class="btn" onclick="addVisit()">حفظ</button>
+            </div>
+            <table><thead><tr><th>التاريخ</th><th>المريض</th><th>الإجراء</th><th>مدفوع</th><th>دين</th><th>إجراءات</th></tr></thead><tbody id="vTable"></tbody></table>
+        </div>
+    </div>
+
+    <div id="weekly" class="page">
+        <div class="stats-grid">
+            <div class="stat-card" style="border-top-color: var(--accent)"><h3>بانتظار التسوية</h3><p id="w-pending">0</p></div>
+            <div class="stat-card" style="border-top-color: var(--secondary)"><h3>المقبوض (آخر 4 أسابيع)</h3><p id="w-received">0</p></div>
+        </div>
+        <div class="card"><h2>⚖️ إدارة وقبض الأسابيع</h2><div id="weeklyList"></div></div>
+    </div>
+
+    <div id="finance" class="page">
+        <div class="stats-grid">
+            <div class="stat-card" style="border-top-color: var(--secondary)"><h3>أرباحك المستلمة (الشهر)</h3><p id="f-month-inc">0</p></div>
+            <div class="stat-card" style="border-top-color: var(--danger)"><h3>مصاريف الشهر</h3><p id="f-month-exp">0</p></div>
+            <div class="stat-card" style="border-top-color: var(--dark)"><h3>صافي الربح</h3><p id="f-month-net">0</p></div>
+        </div>
+        <div class="card">
+            <h2>💸 المصروفات</h2>
+            <div class="input-row">
+                <input type="text" id="eDesc" placeholder="البيان">
+                <input type="number" id="eAmt" placeholder="المبلغ">
+                <input type="date" id="eDate">
+                <button class="btn" style="background:var(--danger)" onclick="addExp()">إضافة</button>
+            </div>
+            <details open>
+                <summary style="cursor:pointer; color:var(--primary); font-weight:bold; margin-bottom:10px">🔍 عرض مصروفات الشهر</summary>
+                <table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>إجراءات</th></tr></thead><tbody id="eTable"></tbody></table>
+            </details>
+        </div>
+        <div class="card">
+            <h2>📈 الأرشيف التاريخي</h2>
+            <table><thead><tr><th>الشهر</th><th>المقبوض (نسبتك)</th><th>المصروفات</th><th>الصافي</th><th>إجراء</th></tr></thead><tbody id="archiveBody"></tbody></table>
+        </div>
+    </div>
+
+    <div id="patients" class="page">
+        <div class="card">
+            <h2>👤 سجل المرضى</h2>
+            <input type="text" id="pSearch" class="search-input" placeholder="🔍 ابحث بالاسم أو الهاتف..." onkeyup="updateUI()">
+            <div class="input-row">
+                <input type="text" id="pNewName" placeholder="اسم المريض الجديد">
+                <input type="number" id="pAge" placeholder="العمر">
+                <input type="text" id="pPhone" placeholder="التليفون">
+                <input type="text" id="pHealth" placeholder="ملاحظات">
+                <button class="btn" onclick="updatePatientData()">حفظ</button>
+            </div>
+            <select id="pSelect" onchange="loadPatientDetail()" style="width:100%; margin-bottom:15px;"></select>
+            <div id="pHistoryArea" style="display:none; background:#f0f7ff; padding:15px; border-radius:10px; border:1px solid #d1e3f8; margin-bottom:15px;">
+                <div id="pHistoryList"></div>
+            </div>
+            <table><thead><tr><th>الاسم</th><th>العمر</th><th>التليفون</th><th>الحالة</th><th>الدين</th><th>إجراءات</th></tr></thead><tbody id="pTable"></tbody></table>
+        </div>
+    </div>
+
+    <div id="calendar" class="page">
+        <div class="card">
+            <h2>📅 حجز موعد</h2>
+            <div class="input-row">
+                <input type="text" list="p-list-all" id="calName" placeholder="المريض">
+                <select id="calType">
+                    <option value="massa">الماسة</option>
+                    <option value="clinic2">العيادة (2)</option>
+                    <option value="azhar">الأزهر</option>
+                </select>
+                <input type="date" id="calDate">
+                <input type="time" id="calTime">
+                <button class="btn" onclick="addApp()">حجز الموعد</button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+        </div>
+    </div>
+</div>
+
+<div id="hourModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalDateTitle" style="color:var(--primary); margin-top:0;">أجندة الساعات</h3>
+        <div id="unscheduledArea" class="no-time-area" style="display:none;">
+            <small>بانتظار التسكين:</small>
+            <div id="unscheduledList"></div>
+        </div>
+        <div id="timeSlots"></div>
+        <button class="btn" onclick="closeModal()" style="width:100%; margin-top:15px; background:#444;">إغلاق النافذة</button>
+    </div>
+</div>
+
+<script>
+    const DB_NAME = 'clinic_hossam_v22_final';
+    let db = JSON.parse(localStorage.getItem(DB_NAME)) || {
+        visits: [], expenses: [], appointments: [], patientData: {}, settledWeeks: [], config: { comm: 55 }
+    };
+
+    let editState = { type: null, id: null };
+    let currentSelectedDate = '';
+
+    document.querySelectorAll('input[type="date"]').forEach(i => i.valueAsDate = new Date());
+    if(db.config) document.getElementById('cfgComm').value = db.config.comm;
+
+    function showPage(id, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active-nav'));
+        document.getElementById(id).classList.add('active-page');
+        if(el) el.classList.add('active-nav');
+        updateUI();
+    }
+
+    function save() { localStorage.setItem(DB_NAME, JSON.stringify(db)); updateUI(); }
+    function saveConfig() { db.config.comm = parseFloat(document.getElementById('cfgComm').value || 55); save(); }
+    function cleanName(n) { return n ? n.trim().replace(/\s+/g, ' ') : ''; }
+    function checkPatient(n) { if(!db.patientData[n]) db.patientData[n] = { age:'', phone:'', health:'', debt:0, history:[] }; }
+
+    // --- وظائف المواعيد المتقدمة ---
+    function addApp() {
+        const n = cleanName(document.getElementById('calName').value), d = document.getElementById('calDate').value,
+              t = document.getElementById('calTime').value, type = document.getElementById('calType').value;
+        if(!n || !d) return alert("الاسم والتاريخ مطلوبان");
+        checkPatient(n);
+        db.appointments.push({ id: Date.now(), name: n, date: d, time: t || "", type: type });
+        save();
+        document.getElementById('calName').value = '';
+    }
+
+    function deleteApp(e, id) {
+        if(e) e.stopPropagation();
+        if(confirm("حذف الموعد؟")) {
+            db.appointments = db.appointments.filter(a => a.id !== id);
+            save();
+            if(document.getElementById('hourModal').style.display === 'block') openHours(currentSelectedDate);
+        }
+    }
+
+    function openHours(date) {
+        currentSelectedDate = date;
+        document.getElementById('modalDateTitle').innerText = `مواعيد يوم ${date}`;
+        const slotsArea = document.getElementById('timeSlots');
+        const unscheduledList = document.getElementById('unscheduledList');
+        const unscheduledArea = document.getElementById('unscheduledArea');
+        
+        slotsArea.innerHTML = ""; unscheduledList.innerHTML = "";
+        const dayApps = db.appointments.filter(a => a.date === date);
+
+        // المواعيد بدون وقت محدد
+        const noTimeApps = dayApps.filter(a => !a.time);
+        if(noTimeApps.length > 0) {
+            unscheduledArea.style.display = 'block';
+            noTimeApps.forEach(app => unscheduledList.appendChild(createDraggableElement(app)));
+        } else { unscheduledArea.style.display = 'none'; }
+
+        // إنشاء الساعات من 12 لـ 12
+        for(let h=12; h<24; h++) {
+            const timeStr = `${h}:00`;
+            const displayTime = h === 12 ? "12 PM" : (h-12) + " PM";
+            const slot = document.createElement('div');
+            slot.className = 'time-slot';
+            slot.dataset.time = timeStr;
+            slot.innerHTML = `<div class="slot-time">${displayTime}</div>`;
+            
+            dayApps.filter(a => a.time && a.time.startsWith(h.toString().padStart(2, '0')))
+                   .forEach(app => slot.appendChild(createDraggableElement(app)));
+
+            slot.ondragover = (e) => { e.preventDefault(); slot.classList.add('drag-over'); };
+            slot.ondragleave = () => slot.classList.remove('drag-over');
+            slot.ondrop = (e) => {
+                e.preventDefault(); slot.classList.remove('drag-over');
+                const appId = e.dataTransfer.getData('text/plain');
+                const app = db.appointments.find(a => a.id == appId);
+                if(app) { app.time = timeStr; save(); openHours(currentSelectedDate); }
+            };
+            slotsArea.appendChild(slot);
+        }
+        document.getElementById('hourModal').style.display = 'block';
+    }
+
+    function createDraggableElement(app) {
+        const el = document.createElement('div');
+        const clrClass = app.type === 'massa' ? 'bg-massa' : (app.type === 'clinic2' ? 'bg-clinic2' : 'bg-azhar');
+        el.className = `draggable-app ${clrClass}`;
+        el.draggable = true;
+        el.innerHTML = `<span>${app.name}</span> <button class="del-btn-mini" onclick="deleteApp(event, ${app.id})">×</button>`;
+        el.ondragstart = (e) => { e.dataTransfer.setData('text/plain', app.id); el.style.opacity = '0.5'; };
+        el.ondragend = () => el.style.opacity = '1';
+        return el;
+    }
+
+    function closeModal() { document.getElementById('hourModal').style.display = 'none'; }
+
+    // --- بقية وظائف الكود V22.1 (بدون تغيير) ---
+    function addVisit() {
+        const n = cleanName(document.getElementById('mName').value), t = parseFloat(document.getElementById('mTotal').value || 0),
+              p = parseFloat(document.getElementById('mPaid').value || 0), d = document.getElementById('mDate').value, pr = document.getElementById('mProc').value;
+        if(!n || !d) return alert("الاسم والتاريخ مطلوبان");
+        checkPatient(n);
+        db.patientData[n].debt += (t - p);
+        db.patientData[n].history.push({ id: Date.now(), date: d, proc: pr });
+        db.visits.push({ id: Date.now(), date: d, name: n, proc: pr, total: t, paid: p });
+        save();
+        document.getElementById('mName').value = ''; document.getElementById('mTotal').value = ''; document.getElementById('mPaid').value = '';
+    }
+
+    function updatePatientData() {
+        const n = cleanName(document.getElementById('pNewName').value);
+        if(!n) return alert("الاسم مطلوب");
+        checkPatient(n);
+        db.patientData[n].age = document.getElementById('pAge').value;
+        db.patientData[n].phone = document.getElementById('pPhone').value;
+        db.patientData[n].health = document.getElementById('pHealth').value;
+        save();
+        document.getElementById('pNewName').value = '';
+    }
+
+    function updateUI() {
+        const COMM = db.config.comm / 100;
+        const search = document.getElementById('pSearch')?.value.toLowerCase() || "";
+        const now = new Date();
+        const currentMonth = now.toISOString().substring(0, 7);
+
+        const activeVisits = db.visits.filter(v => !db.settledWeeks.includes(getFridayOf(v.date)));
+        const settledVisits = db.visits.filter(v => db.settledWeeks.includes(getFridayOf(v.date)));
+        
+        const totalActivePaid = activeVisits.reduce((s, v) => s + v.paid, 0);
+        const totalSettledPaidMonth = settledVisits.filter(v => v.date.startsWith(currentMonth)).reduce((s, v) => s + v.paid, 0);
+        const totalExpensesMonth = db.expenses.filter(e => e.date.startsWith(currentMonth)).reduce((s, e) => s + e.amt, 0);
+
+        const last4Fridays = [...new Set(db.settledWeeks)].sort().reverse().slice(0, 4);
+        const last4SettledPaid = settledVisits.filter(v => last4Fridays.includes(getFridayOf(v.date))).reduce((s,v) => s + v.paid, 0);
+
+        document.getElementById('h-inc').innerText = totalActivePaid.toLocaleString();
+        document.getElementById('h-share').innerText = Math.round(totalActivePaid * COMM).toLocaleString();
+        document.getElementById('h-debt').innerText = Object.values(db.patientData).reduce((s, p) => s + p.debt, 0).toLocaleString();
+        document.getElementById('h-count').innerText = [...new Set(activeVisits.map(v => v.name))].length;
+
+        document.getElementById('w-pending').innerText = Math.round(totalActivePaid * COMM).toLocaleString();
+        document.getElementById('w-received').innerText = Math.round(last4SettledPaid * COMM).toLocaleString();
+
+        document.getElementById('f-month-inc').innerText = Math.round(totalSettledPaidMonth * COMM).toLocaleString();
+        document.getElementById('f-month-exp').innerText = totalExpensesMonth.toLocaleString();
+        document.getElementById('f-month-net').innerText = (Math.round(totalSettledPaidMonth * COMM) - totalExpensesMonth).toLocaleString();
+
+        document.getElementById('vTable').innerHTML = activeVisits.slice().reverse().map(v => {
+            if(editState.type === 'visit' && editState.id === v.id) {
+                return `<tr><td><input type="date" id="evd" value="${v.date}"></td><td>${v.name}</td><td><input id="evp" value="${v.proc}"></td><td><input type="number" id="evpaid" value="${v.paid}"></td><td><input type="number" id="evt" value="${v.total}"></td><td><button onclick="saveEdit('visit', ${v.id})">✅</button></td></tr>`;
+            }
+            return `<tr><td>${v.date}</td><td><b>${v.name}</b></td><td>${v.proc}</td><td>${v.paid}</td><td>${db.patientData[v.name]?.debt || 0}</td><td><span class="edit-btn" onclick="startEdit('visit', ${v.id})">✏️</span><button class="del-btn" onclick="deleteVisit(${v.id},'${v.name}',${v.total},${v.paid})">🗑️</button></td></tr>`;
+        }).join('');
+
+        document.getElementById('eTable').innerHTML = db.expenses.filter(e => e.date.startsWith(currentMonth)).slice().reverse().map(e => {
+            if(editState.type === 'exp' && editState.id === e.id) {
+                return `<tr><td><input type="date" id="eed" value="${e.date}"></td><td><input id="eedesc" value="${e.desc}"></td><td><input type="number" id="eea" value="${e.amt}"></td><td><button onclick="saveEdit('exp', ${e.id})">✅</button></td></tr>`;
+            }
+            return `<tr><td>${e.date}</td><td>${e.desc}</td><td>${e.amt}</td><td><span class="edit-btn" onclick="startEdit('exp', ${e.id})">✏️</span><button class="del-btn" onclick="deleteExp(${e.id})">🗑️</button></td></tr>`;
+        }).join('');
+
+        let allMonths = [...new Set([...db.visits.map(v=>v.date.substring(0,7)), ...db.expenses.map(e=>e.date.substring(0,7))])].sort().reverse();
+        document.getElementById('archiveBody').innerHTML = allMonths.map(m => {
+            let inc = db.visits.filter(v => v.date.startsWith(m) && db.settledWeeks.includes(getFridayOf(v.date))).reduce((s,v)=>s+(v.paid*COMM),0);
+            let exp = db.expenses.filter(e => e.date.startsWith(m)).reduce((s,e)=>s+e.amt,0);
+            return `<tr><td>${m}</td><td>${Math.round(inc)}</td><td>${exp}</td><td><b>${Math.round(inc-exp)}</b></td><td><button class="del-btn" onclick="deleteMonth('${m}')">🗑️</button></td></tr>`;
+        }).join('');
+
+        let pNames = Object.keys(db.patientData).sort();
+        document.getElementById('p-list-all').innerHTML = pNames.map(n => `<option value="${n}">`).join('');
+        document.getElementById('pSelect').innerHTML = '<option value="">اختر مريض لعرض التاريخ الطبي...</option>' + pNames.map(n => `<option value="${n}">${n}</option>`).join('');
+        document.getElementById('pTable').innerHTML = pNames.filter(n => n.toLowerCase().includes(search) || (db.patientData[n].phone && db.patientData[n].phone.includes(search))).map(n => {
+            const p = db.patientData[n];
+            if(editState.type === 'patient' && editState.id === n) {
+                return `<tr><td><input id="epn" value="${n}"></td><td><input id="epa" value="${p.age}" style="width:40px"></td><td><input id="epp" value="${p.phone}"></td><td><input id="eph" value="${p.health}"></td><td>${p.debt}</td><td><button onclick="saveEdit('patient', '${n}')">✅</button></td></tr>`;
+            }
+            return `<tr><td><b>${n}</b></td><td>${p.age}</td><td>${p.phone}</td><td>${p.health}</td><td><span onclick="clearDebt('${n}')" style="color:red;cursor:pointer;">[X]</span> ${p.debt}</td><td><span class="edit-btn" onclick="startEdit('patient', '${n}')">✏️</span><button class="del-btn" onclick="deletePatient('${n}')">🗑️</button></td></tr>`;
+        }).join('');
+
+        let weeks = {}; db.visits.forEach(v => { let f = getFridayOf(v.date); weeks[f] = (weeks[f] || 0) + v.paid; });
+        document.getElementById('weeklyList').innerHTML = Object.keys(weeks).sort().reverse().map(f => `
+            <div class="week-box ${db.settledWeeks.includes(f) ? 'settled' : ''}">
+                <div><strong>أسبوع الجمعة ${f}</strong><br><small>المحصل: ${weeks[f]} | نصيبك: ${Math.round(weeks[f]*COMM)}</small></div>
+                <button class="btn" style="background:${db.settledWeeks.includes(f)?'#ee9b00':'#0a9396'}" onclick="toggleSettle('${f}')">${db.settledWeeks.includes(f)?'🔄 تراجع':'✅ تم القبض'}</button>
+            </div>`).join('');
+
+        const grid = document.getElementById('calGrid'); grid.innerHTML = "";
+        const dayHeads = ["السبت", "الأحد", "الأثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+        dayHeads.forEach(d => grid.innerHTML += `<div class="cal-day-head">${d}</div>`);
+        let start = new Date(); start.setDate(start.getDate() - (start.getDay() === 6 ? 0 : start.getDay() + 1));
+        for(let i=0; i<14; i++) {
+            let d = new Date(start); d.setDate(d.getDate()+i); let ds = d.toISOString().split('T')[0];
+            let apps = db.appointments.filter(a => a.date === ds).sort((a,b)=>a.time.localeCompare(b.time));
+            grid.innerHTML += `<div class="cal-cell" onclick="openHours('${ds}')">
+                <div style="font-size:10px;font-weight:bold;margin-bottom:5px;">${ds}</div>
+                ${apps.map(a => `<div class="cal-event ${a.type==='massa'?'bg-massa':(a.type==='clinic2'?'bg-clinic2':'bg-azhar')}">
+                    <span style="overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">${a.time ? a.time.substring(0,5) : ''} ${a.name}</span>
+                    <button class="del-btn-mini" onclick="deleteApp(event, ${a.id})">×</button>
+                </div>`).join('')}
+            </div>`;
+        }
+    }
+
+    // دوال المساعد (تعديل، حذف، تصدير)
+    function startEdit(type, id) { editState = { type, id }; updateUI(); }
+    function saveEdit(type, id) {
+        if(type === 'visit') {
+            const v = db.visits.find(x => x.id === id);
+            db.patientData[v.name].debt -= (v.total - v.paid);
+            v.date = document.getElementById('evd').value; v.proc = document.getElementById('evp').value;
+            v.paid = parseFloat(document.getElementById('evpaid').value || 0); v.total = parseFloat(document.getElementById('evt').value || 0);
+            db.patientData[v.name].debt += (v.total - v.paid);
+        } else if(type === 'exp') {
+            const e = db.expenses.find(x => x.id === id);
+            e.date = document.getElementById('eed').value; e.desc = document.getElementById('eedesc').value; e.amt = parseFloat(document.getElementById('eea').value || 0);
+        } else if(type === 'patient') {
+            const newN = cleanName(document.getElementById('epn').value);
+            const p = db.patientData[id];
+            if(newN !== id) { db.patientData[newN] = {...p}; delete db.patientData[id]; db.visits.forEach(v=> {if(v.name===id)v.name=newN;}); db.appointments.forEach(a=>{if(a.name===id)a.name=newN;}); }
+            db.patientData[newN].age = document.getElementById('epa').value; db.patientData[newN].phone = document.getElementById('epp').value; db.patientData[newN].health = document.getElementById('eph').value;
+        }
+        editState = { type: null, id: null }; save();
+    }
+
+    function deleteMonth(month) { if(confirm(`حذف أرشيف شهر ${month}؟`)) { db.visits = db.visits.filter(v => !v.date.startsWith(month)); db.expenses = db.expenses.filter(e => !e.date.startsWith(month)); save(); } }
+    function loadPatientDetail() { const n = document.getElementById('pSelect').value; if(!n) return document.getElementById('pHistoryArea').style.display='none'; const p = db.patientData[n]; document.getElementById('pHistoryList').innerHTML = `<strong>📜 تاريخ ${n}:</strong><br>` + (p.history || []).map(h => `<div style="display:flex;justify-content:space-between;padding:5px;border-bottom:1px solid #eee"><span>${h.date}: ${h.proc}</span><button class="del-btn" onclick="delH('${n}',${h.id})">×</button></div>`).join(''); document.getElementById('pHistoryArea').style.display = 'block'; }
+    function delH(n, id) { db.patientData[n].history = db.patientData[n].history.filter(x=>x.id!==id); save(); loadPatientDetail(); }
+    function deleteVisit(id, n, t, p) { if(confirm("حذف؟")) { db.patientData[n].debt -= (t-p); db.visits=db.visits.filter(v=>v.id!==id); save(); }}
+    function deleteExp(id) { if(confirm("حذف؟")) { db.expenses=db.expenses.filter(e=>e.id!==id); save(); }}
+    function deletePatient(n) { if(confirm(`حذف ملف ${n}؟`)) { delete db.patientData[n]; db.visits=db.visits.filter(v=>v.name!==n); save(); }}
+    function clearDebt(n) { if(confirm(`تصفير دين ${n}؟`)) { db.patientData[n].debt=0; save(); } }
+    function addExp() { const ds=document.getElementById('eDesc').value, a=parseFloat(document.getElementById('eAmt').value||0), d=document.getElementById('eDate').value; if(ds&&a){db.expenses.push({id:Date.now(),date:d,desc:ds,amt:a});save();}}
+    function toggleSettle(f) { if(db.settledWeeks.includes(f)) db.settledWeeks=db.settledWeeks.filter(w=>w!==f); else db.settledWeeks.push(f); save(); }
+    function getFridayOf(dStr) { let d=new Date(dStr); d.setDate(d.getDate() + (d.getDay() <= 5 ? 5 - d.getDay() : 6)); return d.toISOString().split('T')[0]; }
+    function exportData() { window.open("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db))); }
+    function importData() { document.getElementById('importFile').click(); }
+    function handleImport(input) { const reader = new FileReader(); reader.onload = (e) => { db = JSON.parse(e.target.result); save(); location.reload(); }; reader.readAsText(input.files[0]); }
+
+    updateUI();
+</script>
+</body>
+</html>
